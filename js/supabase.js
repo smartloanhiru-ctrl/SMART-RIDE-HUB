@@ -73,11 +73,13 @@ export async function fetchVehicles(autoDeleteSoldHours = 24) {
 }
 
 // Compress an image file on canvas before uploading to save mobile data & storage
-function compressImage(file, maxWidth = 1200, quality = 0.8) {
+function compressImage(file, maxWidth = 1000, quality = 0.78) {
   return new Promise((resolve) => {
     const reader = new FileReader();
+    reader.onerror = () => resolve(file);
     reader.onload = (e) => {
       const img = new Image();
+      img.onerror = () => resolve(file);
       img.onload = () => {
         const scale = Math.min(1, maxWidth / img.width);
         const canvas = document.createElement("canvas");
@@ -93,12 +95,11 @@ function compressImage(file, maxWidth = 1200, quality = 0.8) {
   });
 }
 
-// Upload up to 4 photos to Supabase Storage and return their public URLs
+// Upload up to 4 photos in parallel to Supabase Storage and return their public URLs
 export async function uploadVehiclePhotos(files) {
   const client = ensureClient();
-  const urls = [];
 
-  for (const file of files) {
+  const uploadOne = async (file) => {
     const compressed = await compressImage(file);
     const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
 
@@ -112,10 +113,10 @@ export async function uploadVehiclePhotos(files) {
       .from(CONFIG.STORAGE_BUCKET)
       .getPublicUrl(fileName);
 
-    urls.push(data.publicUrl);
-  }
+    return data.publicUrl;
+  };
 
-  return urls;
+  return Promise.all(files.map(uploadOne));
 }
 
 export async function createVehicle(vehicleData) {
