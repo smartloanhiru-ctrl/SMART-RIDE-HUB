@@ -5,7 +5,7 @@
 // ============================================================
 
 export const CONFIG = {
-  SUPABASE_URL: "https://guwikqoqybsxcyxnyzkl.supabase.co/rest/v1/",
+  SUPABASE_URL: "https://guwikqoqybsxcyxnyzkl.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_XIZWO5rH_WGo_qPJhmfzjw_acVT-PAR",
   STORAGE_BUCKET: "vehicle-photos",
   MAX_PHOTOS: 4,
