@@ -236,7 +236,7 @@ body {
   gap: 10px;
 }
 
-/* Thin Ad Banner Slot between listings */
+/* Thin Ad Banner Slot between listings (fits full width without cropping) */
 .ad-banner-slot {
   width: 100%;
   border-radius: 10px;
@@ -247,8 +247,7 @@ body {
 
 .ad-banner-slot img {
   width: 100%;
-  height: 58px;
-  object-fit: cover;
+  height: auto;
   display: block;
 }
 
