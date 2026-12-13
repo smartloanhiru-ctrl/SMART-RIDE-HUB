@@ -7,10 +7,12 @@ import {
   uploadVehiclePhotos,
   createVehicle,
   updateVehicle,
+  approveVehicle,
   toggleSoldStatus,
   deleteVehicle,
 } from "./supabase.js";
 import {
+  renderPendingList,
   renderVehicleGrid,
   renderDetailModal,
   openModal,
@@ -20,28 +22,38 @@ import {
 
 const state = {
   vehicles: [],
+  pendingVehicles: [],
   settings: null,
   role: sessionStorage.getItem("srh_role") || "viewer", // "viewer" | "admin" | "super_admin"
   existingPhotos: [], // photos kept when editing
   newFiles: [], // newly selected File objects
 };
 
-// Update header buttons based on current role
+// Update header buttons based on current role & pending count
 function updateAuthUI() {
   const isAdmin = state.role === "admin" || state.role === "super_admin";
   const isSuper = state.role === "super_admin";
 
+  document.getElementById("btn-sell-vehicle").classList.toggle("hidden", isAdmin);
   document.getElementById("btn-add-vehicle").classList.toggle("hidden", !isAdmin);
   document.getElementById("btn-settings").classList.toggle("hidden", !isSuper);
   document.getElementById("btn-logout").classList.toggle("hidden", !isAdmin);
   document.getElementById("btn-admin-login").classList.toggle("hidden", isAdmin);
+
+  const pendingBtn = document.getElementById("btn-pending-approvals");
+  pendingBtn.textContent = `Pending (${state.pendingVehicles.length})`;
+  pendingBtn.classList.toggle("hidden", !isAdmin || state.pendingVehicles.length === 0);
+
+  if (!isAdmin) {
+    document.getElementById("pending-section").classList.add("hidden");
+  }
 
   const banner = document.getElementById("status-banner");
   if (isSuper) {
     banner.textContent = "Logged in as Super Admin (Full Access + Settings)";
     banner.classList.remove("hidden");
   } else if (isAdmin) {
-    banner.textContent = "Logged in as Admin (Can Add, Edit, and Mark Sold)";
+    banner.textContent = "Logged in as Admin (Can Add, Edit, Approve, and Mark Sold)";
     banner.classList.remove("hidden");
   } else {
     banner.classList.add("hidden");
@@ -72,8 +84,36 @@ function applyFilters() {
   renderVehicleGrid(filtered, state.settings, (vehicle) => handleOpenDetail(vehicle));
 }
 
+async function handleApprove(v) {
+  try {
+    await approveVehicle(v.id);
+    closeModal("detail-modal");
+    showToast("Vehicle approved & published!");
+    await loadAppData();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function handleDelete(v) {
+  const msg =
+    v.status === "pending"
+      ? `Reject and delete "${v.model}"?`
+      : `Delete "${v.model}" and its photos permanently?`;
+  if (!confirm(msg)) return;
+  try {
+    await deleteVehicle(v.id, v.photos);
+    closeModal("detail-modal");
+    showToast("Vehicle deleted");
+    await loadAppData();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
 function handleOpenDetail(vehicle) {
   renderDetailModal(vehicle, state.settings, state.role, {
+    onApprove: handleApprove,
     onEdit: (v) => {
       closeModal("detail-modal");
       openVehicleForm(v);
@@ -88,21 +128,11 @@ function handleOpenDetail(vehicle) {
         showToast(err.message, true);
       }
     },
-    onDelete: async (v) => {
-      if (!confirm(`Delete "${v.model}" and its photos permanently?`)) return;
-      try {
-        await deleteVehicle(v.id, v.photos);
-        closeModal("detail-modal");
-        showToast("Vehicle and photos deleted");
-        await loadAppData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    },
+    onDelete: handleDelete,
   });
 }
 
-// Render photo previews inside Add/Edit modal
+// Render photo previews inside Add/Edit/Sell modal
 function renderFormPhotoPreviews() {
   const container = document.getElementById("vf-photo-preview");
   container.innerHTML = "";
@@ -138,11 +168,24 @@ function renderFormPhotoPreviews() {
 }
 
 function openVehicleForm(vehicle = null) {
+  const isAdmin = state.role === "admin" || state.role === "super_admin";
   document.getElementById("vehicle-form").reset();
   document.getElementById("vf-id").value = vehicle ? vehicle.id : "";
-  document.getElementById("vehicle-form-title").textContent = vehicle
-    ? "Edit Vehicle"
-    : "Add New Vehicle";
+
+  const titleEl = document.getElementById("vehicle-form-title");
+  const noteEl = document.getElementById("vehicle-form-note");
+
+  if (vehicle) {
+    titleEl.textContent = "Edit Vehicle";
+    noteEl.classList.add("hidden");
+  } else if (isAdmin) {
+    titleEl.textContent = "Add New Vehicle";
+    noteEl.classList.add("hidden");
+  } else {
+    titleEl.textContent = "Sell Your Vehicle";
+    noteEl.textContent = "Your listing will be published after Admin approval.";
+    noteEl.classList.remove("hidden");
+  }
 
   if (vehicle) {
     document.getElementById("vf-model").value = vehicle.model || "";
@@ -173,10 +216,21 @@ async function loadAppData() {
   }
 
   try {
+    const isAdmin = state.role === "admin" || state.role === "super_admin";
     state.settings = await fetchSettings();
     const hours = state.settings?.auto_delete_sold_hours ?? 24;
-    state.vehicles = await fetchVehicles(hours);
+    const allFetched = await fetchVehicles(hours, isAdmin);
+
+    state.pendingVehicles = allFetched.filter((v) => v.status === "pending");
+    state.vehicles = allFetched.filter((v) => v.status !== "pending");
+
     loading.classList.add("hidden");
+    updateAuthUI();
+    renderPendingList(state.pendingVehicles, {
+      onView: handleOpenDetail,
+      onApprove: handleApprove,
+      onReject: handleDelete,
+    });
     applyFilters();
 
     // Open specific vehicle if ?id=... is in URL (from WhatsApp share)
@@ -201,17 +255,26 @@ function bindEvents() {
   document.getElementById("type-filter").addEventListener("change", applyFilters);
   document.getElementById("status-filter").addEventListener("change", applyFilters);
 
+  // Pending Approvals panel toggle
+  document.getElementById("btn-pending-approvals").addEventListener("click", () => {
+    document.getElementById("pending-section").classList.toggle("hidden");
+  });
+  document.getElementById("btn-close-pending").addEventListener("click", () => {
+    document.getElementById("pending-section").classList.add("hidden");
+  });
+
   // Auth buttons
   document.getElementById("btn-admin-login").addEventListener("click", () => {
     document.getElementById("login-form").reset();
     openModal("login-modal");
   });
 
-  document.getElementById("btn-logout").addEventListener("click", () => {
+  document.getElementById("btn-logout").addEventListener("click", async () => {
     state.role = "viewer";
     sessionStorage.removeItem("srh_role");
     updateAuthUI();
     showToast("Logged out");
+    await loadAppData();
   });
 
   // Login submit
@@ -231,14 +294,15 @@ function bindEvents() {
       }
       sessionStorage.setItem("srh_role", state.role);
       closeModal("login-modal");
-      updateAuthUI();
       showToast(state.role === "super_admin" ? "Welcome, Super Admin!" : "Welcome, Admin!");
+      await loadAppData();
     } catch (err) {
       showToast(err.message, true);
     }
   });
 
-  // Add vehicle button
+  // Sell (Viewer) & Add (Admin) buttons
+  document.getElementById("btn-sell-vehicle").addEventListener("click", () => openVehicleForm());
   document.getElementById("btn-add-vehicle").addEventListener("click", () => openVehicleForm());
 
   // Photo file input (max 4 total)
@@ -254,7 +318,7 @@ function bindEvents() {
     renderFormPhotoPreviews();
   });
 
-  // Add / Edit vehicle submit
+  // Add / Edit / Sell vehicle submit
   document.getElementById("vehicle-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("vf-submit-btn");
@@ -262,6 +326,7 @@ function bindEvents() {
     btn.textContent = "Saving...";
 
     try {
+      const isAdmin = state.role === "admin" || state.role === "super_admin";
       const id = document.getElementById("vf-id").value;
       const uploadedUrls = state.newFiles.length
         ? await uploadVehiclePhotos(state.newFiles)
@@ -284,8 +349,13 @@ function bindEvents() {
         await updateVehicle(id, payload);
         showToast("Vehicle updated!");
       } else {
+        payload.status = isAdmin ? "approved" : "pending";
         await createVehicle(payload);
-        showToast("Vehicle added!");
+        showToast(
+          isAdmin
+            ? "Vehicle added!"
+            : "Submitted! Your vehicle will appear after Admin approval."
+        );
       }
 
       closeModal("vehicle-form-modal");
