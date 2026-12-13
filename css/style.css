@@ -144,6 +144,14 @@ body {
   background: #15803d;
 }
 
+.btn-warning {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-warning:hover {
+  background: #d97706;
+}
+
 .btn-danger {
   background: var(--danger);
   color: #fff;
@@ -215,6 +223,64 @@ body {
   margin-bottom: 16px;
   font-size: 0.9rem;
   font-weight: 500;
+}
+
+/* Pending Approvals Panel */
+.pending-panel {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.pending-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.pending-panel-header h2 {
+  font-size: 1.08rem;
+  color: #92400e;
+}
+
+.pending-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.pending-item {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pending-item-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.pending-item-top img {
+  width: 68px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.pending-item-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .state-box {
