@@ -6,10 +6,6 @@ const PLACEHOLDER_IMG =
     `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" fill="#e2e8f0"><rect width="400" height="300"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="18">No Photo</text></svg>`
   );
 
-const WA_ICON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.44 15.1L2 22l5.05-1.56A9.92 9.92 0 0 0 12.04 22a9.95 9.95 0 0 0 9.96-9.96A9.95 9.95 0 0 0 12.04 2Zm5.8 14.08c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.02-1.3-4.99-4.36-5.14-4.56-.15-.2-1.22-1.63-1.22-3.1 0-1.48.77-2.2 1.05-2.5.27-.3.6-.37.8-.37h.58c.18 0 .44-.07.68.52.25.6.85 2.08.92 2.23.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.3.32-.13.62.18.3.78 1.29 1.68 2.09 1.16 1.03 2.13 1.35 2.43 1.5.3.15.48.13.65-.07.18-.2.75-.87.95-1.17.2-.3.4-.25.68-.15.27.1 1.75.83 2.05.98.3.15.5.22.58.35.07.13.07.75-.17 1.43Z"/></svg>`;
-
-const CALL_ICON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2Z"/></svg>`;
-
 export function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -59,7 +55,7 @@ function buildWhatsAppShareUrl(vehicle) {
   return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
-// Render the main vehicle card grid with quick WhatsApp/Call actions & thin ad banner slot
+// Render the main vehicle card grid with quick Share/Call text buttons & thin ad banner slot
 export function renderVehicleGrid(vehicles, settings, onCardClick) {
   const grid = document.getElementById("vehicle-grid");
   const empty = document.getElementById("empty-state");
@@ -100,16 +96,14 @@ export function renderVehicleGrid(vehicles, settings, onCardClick) {
               target="_blank"
               rel="noopener"
               title="Share on WhatsApp"
-              aria-label="Share on WhatsApp"
-            >${WA_ICON_SVG}</a>
+            >Share</a>
             ${
               contact
                 ? `<a
                     class="btn-card-action btn-card-call"
                     href="tel:${escapeHtml(contact)}"
                     title="Call ${escapeHtml(contact)}"
-                    aria-label="Call ${escapeHtml(contact)}"
-                  >${CALL_ICON_SVG}</a>`
+                  >Call</a>`
                 : ""
             }
           </div>
@@ -117,7 +111,7 @@ export function renderVehicleGrid(vehicles, settings, onCardClick) {
       </div>
     `;
 
-    // Prevent card modal from opening when clicking WhatsApp or Call buttons
+    // Prevent card modal from opening when clicking Share or Call buttons
     card.querySelectorAll(".btn-card-action").forEach((btn) => {
       btn.addEventListener("click", (e) => e.stopPropagation());
     });
