@@ -55,6 +55,41 @@ function buildWhatsAppShareUrl(vehicle) {
   return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
+// Render pending approval items for Admins
+export function renderPendingList(pendingVehicles, handlers) {
+  const list = document.getElementById("pending-list");
+  list.innerHTML = "";
+
+  if (!pendingVehicles.length) {
+    list.innerHTML = `<p class="card-meta">No pending vehicles waiting for approval.</p>`;
+    return;
+  }
+
+  pendingVehicles.forEach((v) => {
+    const photos = Array.isArray(v.photos) && v.photos.length ? v.photos : [PLACEHOLDER_IMG];
+    const item = document.createElement("div");
+    item.className = "pending-item";
+    item.innerHTML = `
+      <div class="pending-item-top">
+        <img src="${escapeHtml(photos[0])}" alt="${escapeHtml(v.model)}" />
+        <div>
+          <strong>${escapeHtml(v.model)}</strong>
+          <div class="card-meta">${escapeHtml(v.type)} • YOM ${escapeHtml(v.yom)}</div>
+          <div class="card-meta">${formatPrice(v.price)}</div>
+        </div>
+      </div>
+      <div class="pending-item-actions">
+        <button class="btn btn-whatsapp btn-sm btn-approve" type="button">Approve</button>
+        <button class="btn btn-danger btn-sm btn-reject" type="button">Reject</button>
+      </div>
+    `;
+    item.querySelector(".pending-item-top").addEventListener("click", () => handlers.onView(v));
+    item.querySelector(".btn-approve").addEventListener("click", () => handlers.onApprove(v));
+    item.querySelector(".btn-reject").addEventListener("click", () => handlers.onReject(v));
+    list.appendChild(item);
+  });
+}
+
 // Render the main vehicle card grid with quick Share/Call text buttons & thin ad banner slot
 export function renderVehicleGrid(vehicles, settings, onCardClick) {
   const grid = document.getElementById("vehicle-grid");
@@ -140,6 +175,7 @@ export function renderDetailModal(vehicle, settings, role, handlers) {
   const contact = vehicle.contact_number || settings?.default_whatsapp || "";
   const waShareUrl = buildWhatsAppShareUrl(vehicle);
   const isAdmin = role === "admin" || role === "super_admin";
+  const isPending = vehicle.status === "pending";
 
   container.innerHTML = `
     <div class="slider-wrap">
@@ -202,11 +238,22 @@ export function renderDetailModal(vehicle, settings, role, handlers) {
     ${
       isAdmin
         ? `<div class="admin-bar">
+            ${
+              isPending
+                ? `<button class="btn btn-whatsapp btn-sm" id="btn-approve-vehicle" type="button">Approve & Publish</button>`
+                : ""
+            }
             <button class="btn btn-secondary btn-sm" id="btn-edit-vehicle" type="button">Edit Details</button>
-            <button class="btn btn-outline btn-sm" id="btn-toggle-sold" type="button">
-              ${vehicle.is_sold ? "Mark as Available" : "Mark as Sold"}
+            ${
+              !isPending
+                ? `<button class="btn btn-outline btn-sm" id="btn-toggle-sold" type="button">
+                    ${vehicle.is_sold ? "Mark as Available" : "Mark as Sold"}
+                  </button>`
+                : ""
+            }
+            <button class="btn btn-danger btn-sm" id="btn-delete-vehicle" type="button">
+              ${isPending ? "Reject & Delete" : "Delete"}
             </button>
-            <button class="btn btn-danger btn-sm" id="btn-delete-vehicle" type="button">Delete</button>
           </div>`
         : ""
     }
@@ -238,8 +285,9 @@ export function renderDetailModal(vehicle, settings, role, handlers) {
 
   // Admin actions
   if (isAdmin) {
+    container.querySelector("#btn-approve-vehicle")?.addEventListener("click", () => handlers.onApprove(vehicle));
     container.querySelector("#btn-edit-vehicle").addEventListener("click", () => handlers.onEdit(vehicle));
-    container.querySelector("#btn-toggle-sold").addEventListener("click", () => handlers.onToggleSold(vehicle));
+    container.querySelector("#btn-toggle-sold")?.addEventListener("click", () => handlers.onToggleSold(vehicle));
     container.querySelector("#btn-delete-vehicle").addEventListener("click", () => handlers.onDelete(vehicle));
   }
 
