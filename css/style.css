@@ -369,9 +369,11 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
   text-decoration: none;
   color: #fff;
   transition: transform 0.1s ease, opacity 0.15s ease;
@@ -379,13 +381,7 @@ body {
 
 .btn-card-action:hover {
   opacity: 0.92;
-  transform: scale(1.05);
-}
-
-.btn-card-action svg {
-  width: 17px;
-  height: 17px;
-  fill: currentColor;
+  transform: scale(1.03);
 }
 
 .btn-card-wa {
