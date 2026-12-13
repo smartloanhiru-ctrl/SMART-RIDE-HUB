@@ -172,6 +172,9 @@ function openVehicleForm(vehicle = null) {
   document.getElementById("vehicle-form").reset();
   document.getElementById("vf-id").value = vehicle ? vehicle.id : "";
 
+  // Down Payment field is visible to Admins only
+  document.getElementById("vf-down-payment-field").classList.toggle("hidden", !isAdmin);
+
   const titleEl = document.getElementById("vehicle-form-title");
   const noteEl = document.getElementById("vehicle-form-note");
 
@@ -192,6 +195,7 @@ function openVehicleForm(vehicle = null) {
     document.getElementById("vf-type").value = vehicle.type || "Bike";
     document.getElementById("vf-yom").value = vehicle.yom || "";
     document.getElementById("vf-price").value = vehicle.price || "";
+    document.getElementById("vf-down-payment").value = vehicle.down_payment || "";
     document.getElementById("vf-mileage").value = vehicle.mileage || "";
     document.getElementById("vf-condition").value = vehicle.condition || "";
     document.getElementById("vf-location").value = vehicle.location || "";
@@ -332,11 +336,14 @@ function bindEvents() {
         ? await uploadVehiclePhotos(state.newFiles)
         : [];
 
+      const downPaymentVal = isAdmin ? document.getElementById("vf-down-payment").value : "";
+
       const payload = {
         model: document.getElementById("vf-model").value.trim(),
         type: document.getElementById("vf-type").value,
         yom: Number(document.getElementById("vf-yom").value),
         price: Number(document.getElementById("vf-price").value),
+        down_payment: downPaymentVal ? Number(downPaymentVal) : null,
         mileage: document.getElementById("vf-mileage").value.trim(),
         condition: document.getElementById("vf-condition").value.trim(),
         location: document.getElementById("vf-location").value.trim(),
