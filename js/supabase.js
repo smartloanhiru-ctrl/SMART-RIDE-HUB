@@ -44,8 +44,8 @@ export async function updateSettings(updates) {
   return data;
 }
 
-// Fetch all vehicles, filter expired sold items, and sort Available -> Sold (newest first)
-export async function fetchVehicles(autoDeleteSoldHours = 24) {
+// Fetch vehicles (Viewers see approved only; Admins also receive pending items)
+export async function fetchVehicles(autoDeleteSoldHours = 24, includePending = false) {
   const client = ensureClient();
   const { data, error } = await client
     .from("vehicles")
@@ -58,6 +58,7 @@ export async function fetchVehicles(autoDeleteSoldHours = 24) {
   const maxSoldMs = autoDeleteSoldHours > 0 ? autoDeleteSoldHours * 3600 * 1000 : null;
 
   const activeList = (data || []).filter((v) => {
+    if (!includePending && v.status === "pending") return false;
     if (!v.is_sold || !maxSoldMs || !v.sold_at) return true;
     const soldAge = now - new Date(v.sold_at).getTime();
     return soldAge < maxSoldMs;
@@ -136,6 +137,19 @@ export async function updateVehicle(id, vehicleData) {
   const { data, error } = await client
     .from("vehicles")
     .update(vehicleData)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function approveVehicle(id) {
+  const client = ensureClient();
+  const { data, error } = await client
+    .from("vehicles")
+    .update({ status: "approved" })
     .eq("id", id)
     .select()
     .single();
