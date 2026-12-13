@@ -417,10 +417,23 @@ body {
   gap: 8px;
 }
 
+.card-price-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .card-price {
   font-size: 1.12rem;
   font-weight: 700;
   color: var(--primary);
+  line-height: 1.2;
+}
+
+.card-down-payment {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #b45309;
 }
 
 .card-actions {
