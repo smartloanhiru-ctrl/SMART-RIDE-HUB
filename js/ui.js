@@ -46,6 +46,7 @@ function buildWhatsAppShareUrl(vehicle) {
     `Vehicle: ${vehicle.model} (${vehicle.type})`,
     `YOM: ${vehicle.yom}`,
     `Price: ${formatPrice(vehicle.price)}`,
+    vehicle.down_payment ? `Down Payment: ${formatPrice(vehicle.down_payment)}` : "",
     vehicle.location ? `Location: ${vehicle.location}` : "",
     ``,
     `View photos & details:`,
@@ -90,7 +91,7 @@ export function renderPendingList(pendingVehicles, handlers) {
   });
 }
 
-// Render the main vehicle card grid with quick Share/Call text buttons & thin ad banner slot
+// Render the main vehicle card grid with Price, Down Payment, Share/Call buttons & Ad Banner
 export function renderVehicleGrid(vehicles, settings, onCardClick) {
   const grid = document.getElementById("vehicle-grid");
   const empty = document.getElementById("empty-state");
@@ -123,7 +124,14 @@ export function renderVehicleGrid(vehicles, settings, onCardClick) {
         <h3 class="card-title">${escapeHtml(v.model)}</h3>
         <p class="card-meta">YOM: ${escapeHtml(v.yom)}${v.location ? ` • ${escapeHtml(v.location)}` : ""}</p>
         <div class="card-footer">
-          <div class="card-price">${formatPrice(v.price)}</div>
+          <div class="card-price-wrap">
+            <div class="card-price">${formatPrice(v.price)}</div>
+            ${
+              v.down_payment
+                ? `<div class="card-down-payment">මූලික ගෙවීම: ${formatPrice(v.down_payment)}</div>`
+                : ""
+            }
+          </div>
           <div class="card-actions">
             <a
               class="btn-card-action btn-card-wa"
@@ -215,6 +223,7 @@ export function renderDetailModal(vehicle, settings, role, handlers) {
     </div>
 
     <div class="detail-specs">
+      <div class="spec-item"><span>Down Payment (මූලික ගෙවීම)</span><strong>${vehicle.down_payment ? formatPrice(vehicle.down_payment) : "N/A"}</strong></div>
       <div class="spec-item"><span>YOM</span><strong>${escapeHtml(vehicle.yom)}</strong></div>
       <div class="spec-item"><span>Mileage</span><strong>${escapeHtml(vehicle.mileage || "N/A")}</strong></div>
       <div class="spec-item"><span>Condition</span><strong>${escapeHtml(vehicle.condition || "N/A")}</strong></div>
