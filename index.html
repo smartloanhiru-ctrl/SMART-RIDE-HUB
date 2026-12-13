@@ -33,8 +33,14 @@
       </a>
 
       <div class="header-actions">
+        <button id="btn-sell-vehicle" class="btn btn-primary" type="button">
+          + Sell Vehicle
+        </button>
         <button id="btn-add-vehicle" class="btn btn-primary hidden" type="button">
           + Add Vehicle
+        </button>
+        <button id="btn-pending-approvals" class="btn btn-warning hidden" type="button">
+          Pending (0)
         </button>
         <button id="btn-settings" class="btn btn-secondary hidden" type="button">
           Settings
@@ -83,6 +89,16 @@
   <!-- Main Content -->
   <main class="container main-content">
     <div id="status-banner" class="status-banner hidden"></div>
+
+    <!-- Admin Pending Approvals Panel -->
+    <section id="pending-section" class="pending-panel hidden">
+      <div class="pending-panel-header">
+        <h2>Pending Approvals</h2>
+        <button id="btn-close-pending" class="btn btn-outline btn-sm" type="button">Close</button>
+      </div>
+      <div id="pending-list" class="pending-list"></div>
+    </section>
+
     <div id="loading-state" class="state-box">Loading vehicles...</div>
     <div id="empty-state" class="state-box hidden">
       No vehicles match your search right now.
@@ -116,12 +132,13 @@
     </div>
   </div>
 
-  <!-- Add / Edit Vehicle Modal -->
+  <!-- Add / Edit / Sell Vehicle Modal -->
   <div id="vehicle-form-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close="vehicle-form-modal"></div>
     <div class="modal-card modal-md">
       <button class="modal-close" data-close="vehicle-form-modal" aria-label="Close">&times;</button>
       <h2 id="vehicle-form-title" class="modal-title">Add New Vehicle</h2>
+      <p id="vehicle-form-note" class="modal-desc hidden"></p>
 
       <form id="vehicle-form" class="stack-form">
         <input type="hidden" id="vf-id" />
